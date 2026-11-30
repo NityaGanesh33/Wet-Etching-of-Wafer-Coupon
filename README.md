@@ -1,5 +1,40 @@
 # Copper Wet Etching Bath Dynamics & Regeneration Model
 
+## Run the baseline model
+
+Use Python 3.10 or newer. From the repository root in an Anaconda Prompt or a
+terminal where `python` is available, create a virtual environment, install
+the packages, and run the script:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe model.py
+```
+
+`model.py` integrates the two bath concentration balances with oxygen
+regeneration disabled, checks copper mass conservation, and plots the copper
+etch rate against time. The plot is shown and saved as `etch_rate.png`.
+NumPy, SciPy, and Matplotlib are the only required packages.
+
+The starter values are illustrative: `D = 6.0 × 10⁻⁶ cm²/s`,
+`C_sat = 0.6 M`, `ν = 0.01 cm²/s`, `c = 10`, and `Q = 1 mL/min`.
+The plan does not specify numerical values for `ν` or `Q`, so those inputs
+and the resulting rate are not yet experimentally validated. The script stops
+when Cu(I) is within `10⁻⁶ M` of `C_sat`; this avoids waiting for an
+asymptotic approach to exact saturation.
+
+Run the focused checks with `python -m unittest discover -s tests`.
+
+## Next steps and blockers
+
+Next we will add oxygen-driven regeneration, digitize the cited experimental
+etch-rate data, and fit the uncertain parameters before building the planned
+SALib sensitivity analysis. We still need to verify the effective flow-to-
+rotation conversion and consistent units for the empirical coefficient `c`;
+the cited data are also needed to address the `c`/`C_sat` identifiability
+trade-off.
+
 ## The system and the question
 We are modeling the batch etching of a flat copper surface in an acidic cupric chloride bath (3.5 M CuCl₂ + 0.5 M HCl) with oxygen-assisted regeneration at room temperature. We want to determine how cuprous ion (Cu(I)) accumulation and CuCl surface film formation throttle the etch rate over time, whether mass transport or film solubility limits the process, and how much dissolved oxygen regeneration extends bath lifetime before replacement is needed.
 
@@ -33,6 +68,6 @@ A baseline Python script using `scipy.integrate.solve_ivp` that integrates the t
 - **Conor Licklider:** Implement the core 2-ODE `solve_ivp` bath simulation, verify mass-balance edge cases (such as Cu(II) depletion guards), and build the `SALib` Morris/Sobol sensitivity analysis pipeline.
 
 ## Use of AI
-- **Tools used:** Claude (NEU Subscription) and Gemini.
+- **Tools used:** Claude (NEU Subscription), Gemini, and GitHub Copilot in VS Code (for the baseline implementation and run instructions).
 - **Purpose:** Used to clarify copper-chloride complexation mechanisms, locate peer-reviewed references, identify identifiability trade-offs between `c` and `C_sat`, and structure the Milestone 0 plan.
 - **Verification:** All reaction stoichiometries, Levich scaling exponents, and parameter ranges are cross-checked directly against primary experimental tables in Georgiadou & Alkire (1993, 1998) and Lee & Nobe (1986).

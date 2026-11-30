@@ -1,3 +1,8 @@
+# Local Python environment and generated model output
+.venv/
+__pycache__/
+etch_rate.png
+
 # Build and Release Folders
 bin-debug/
 bin-release/
