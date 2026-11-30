@@ -14,17 +14,14 @@ python -m venv .venv
 
 `model.py` integrates the two bath concentration balances with oxygen
 regeneration disabled, checks copper mass conservation, and plots the copper
-etch rate against time. The plot is shown and saved as `etch_rate.png`.
+etch rate against time. The plot is saved as `etch_rate.png` and displayed when
+an interactive Matplotlib backend is available.
 NumPy, SciPy, and Matplotlib are the only required packages.
 
-The starter values are illustrative: `D = 6.0 × 10⁻⁶ cm²/s`,
-`C_sat = 0.6 M`, `ν = 0.01 cm²/s`, `c = 10`, and `Q = 1 mL/min`.
-The plan does not specify numerical values for `ν` or `Q`, so those inputs
-and the resulting rate are not yet experimentally validated. The script stops
-when Cu(I) is within `10⁻⁶ M` of `C_sat`; this avoids waiting for an
-asymptotic approach to exact saturation.
-
-Run the focused checks with `python -m unittest discover -s tests`.
+The 48-hour run uses illustrative starter values: `D = 6.0 × 10⁻⁶ cm²/s`,
+`C_sat = 0.6 M`, `ν = 0.01 cm²/s`, `c = 10`, and `Q = 1 mL/min`. The plan
+does not specify numerical values for `ν` or `Q`, so the resulting rate is
+not yet experimentally validated.
 
 ## Next steps and blockers
 
