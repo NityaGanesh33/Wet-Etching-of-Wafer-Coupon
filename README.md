@@ -33,6 +33,6 @@ A baseline Python script using `scipy.integrate.solve_ivp` that integrates the t
 - **Conor Licklider:** Implement the core 2-ODE `solve_ivp` bath simulation, verify mass-balance edge cases (such as Cu(II) depletion guards), and build the `SALib` Morris/Sobol sensitivity analysis pipeline.
 
 ## Use of AI
-- **Tools used:** Claude and Gemini.
+- **Tools used:** Claude (NEU Subscription) and Gemini.
 - **Purpose:** Used to clarify copper-chloride complexation mechanisms, locate peer-reviewed references, identify identifiability trade-offs between `c` and `C_sat`, and structure the Milestone 0 plan.
 - **Verification:** All reaction stoichiometries, Levich scaling exponents, and parameter ranges are cross-checked directly against primary experimental tables in Georgiadou & Alkire (1993, 1998) and Lee & Nobe (1986).
