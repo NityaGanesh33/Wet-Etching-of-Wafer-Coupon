@@ -6,9 +6,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.19.6
+#       jupytext_version: 1.19.7
 #   kernelspec:
-#     display_name: base
+#     display_name: chme5137
 #     language: python
 #     name: python3
 # ---
@@ -72,3 +72,55 @@ def bath_odes(
         -bath_rate_mol_per_l_s + regen_rate_mol_per_l_s,
         2.0 * bath_rate_mol_per_l_s - regen_rate_mol_per_l_s,
     )
+
+
+# %%
+def run_case(
+    k_m: float = K_M,
+    cu1_saturation_m: float = CU1_SATURATION_M,
+    k_regen: float = K_REGEN_PER_S,
+    hours: float = SIMULATION_HOURS,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[float]]:
+    time_s = np.linspace(0.0, hours * 3600.0, 300)
+    solution = solve_ivp(
+        bath_odes,
+        (time_s[0], time_s[-1]),
+        (CU2_INITIAL_M, CU1_INITIAL_M),
+        args=(k_m, cu1_saturation_m, k_regen),
+        t_eval=time_s,
+    )
+    if not solution.success:
+        raise RuntimeError(solution.message)
+
+    cu2_m, cu1_m = solution.y
+    etch_flux = []
+    for cu2, cu1 in zip(cu2_m, cu1_m):
+        if cu2 <= 0.0:
+            etch_flux.append(0.0)
+        else:
+            etch_flux.append(
+                k_m * max(cu1_saturation_m - cu1, 0.0) / 2000.0
+            )
+    return time_s, cu2_m, cu1_m, etch_flux
+
+
+def main() -> None:
+    time_s, cu2_no_o2, cu1_no_o2, flux_no_o2 = run_case(k_regen=0.0)
+    _, cu2_o2, cu1_o2, flux_o2 = run_case(k_regen=K_REGEN_PER_S)
+
+    balance_no_o2 = 2.0 * cu2_no_o2 + cu1_no_o2
+    balance_o2 = 2.0 * cu2_o2 + cu1_o2
+    print(f"Max mass-balance error (no O2):   {np.max(np.abs(balance_no_o2 - balance_no_o2[0])):.3e} M")
+    print(f"Max mass-balance error (with O2): {np.max(np.abs(balance_o2 - balance_o2[0])):.3e} M")
+
+    plt.figure(figsize=(7.5, 4.5))
+    plt.plot(time_s / 3600.0, flux_no_o2, "--", label="Without O$_2$ regeneration ($k_R = 0$)")
+    plt.plot(time_s / 3600.0, flux_o2, label=f"With O$_2$ regeneration ($k_R = {K_REGEN_PER_S:.1e}$ s$^{{-1}}$)")
+    plt.xlabel("Time (h)")
+    plt.ylabel("Copper etch flux, N (mol cm$^{-2}$ s$^{-1}$)")
+    plt.title("Copper etch-rate stabilization with oxygen regeneration")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig("first_results.png", dpi=150)
+    if plt.get_backend().lower() != "agg":
+        plt.show()
