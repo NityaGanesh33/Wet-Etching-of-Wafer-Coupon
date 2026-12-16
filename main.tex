@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\graphicspath{{figures/}}
+
+\newcommand{\Csat}{C_{\mathrm{sat}}}
+\newcommand{\kR}{k_R}
+\newcommand{\km}{k_m}
+
+\title{Bath Dynamics and Oxygen Regeneration in Copper Wet Etching}
+\author{Nitya Ganesh Pavanasam Mohanavel \and Conor Licklider \and MohanBalaji Karuturi}
+\date{December 17, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We model batch and recirculating wet etching of copper in an acidic cupric chloride bath ($3.5\text{ M CuCl}_2 + 0.5\text{ M HCl}$) as a well-mixed tank governed by CuCl surface-film-limited dissolution and first-order oxygen regeneration. Using a two-ODE species balance coupled to a modified Levich mass-transfer correlation, we verify numerical accuracy against closed-form analytical solutions and strict copper stoichiometry, calibrate transport and solubility parameters against published batch foil data ($\Csat = 0.8118 \pm 0.0086\text{ M}$, $c = 7.38 \pm 0.12$), and conduct an 8-parameter Sobol global sensitivity analysis ($N=256$, $2{,}560$ evaluations) on the 48~h etch flux. Without aeration ($\kR = 0$), $\mathrm{Cu(I)}$ accumulation throttles the etch flux with a half-life of $6.80\text{ h}$ under nominal parameters ($9.31\text{ h}$ under calibrated transport). Introducing oxygen regeneration ($\kR \ge 1.5 \times 10^{-4}\text{ s}^{-1}$) maintains $\mathrm{Cu(I)}$ well below $\Csat$ and extends etch-rate stability beyond $48\text{ h}$, subject to stoichiometric HCl depletion ($\sim 9\text{ h}$ without acid makeup) and gas--liquid $\mathrm{O}_2$ transfer ($k_L a \gtrsim 0.015\text{ s}^{-1}$).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Acidic cupric chloride ($\mathrm{CuCl}_2/\mathrm{HCl}$) solutions are widely used in printed circuit board fabrication and semiconductor packaging to etch metallic copper cleanly and selectively. As copper dissolves via $\mathrm{Cu(s)} + \mathrm{Cu^{2+}} \rightarrow 2\mathrm{Cu^{+}}$, cuprous ions accumulate in the bulk solution and precipitate as a sparingly soluble $\mathrm{CuCl}$ surface film that progressively throttles the etch rate. Industrial etchers counteract this decay by sparging air or oxygen to re-oxidize $\mathrm{Cu(I)}$ back to $\mathrm{Cu(II)}$. In this work, we formulate a compact bath-scale ODE model to answer two engineering questions: (1) whether film solubility or convective mass transport limits the etch rate across operating regimes, and (2) how much oxygen regeneration extends active bath lifetime before acid depletion or mass-transfer limits intervene.
+
+\section{Background}
+\label{sec:background}
+Prior electrochemical studies established the interfacial reaction pathway and chloride complexation equilibria governing copper dissolution in $\mathrm{CuCl}_2$ baths \cite{lee1986,georgiadou1993}. At high cupric and chloride concentrations, surface dissolution is fast and the overall etch flux is controlled by convective diffusion of $\mathrm{CuCl}_2^-$ complexes away from a saturated $\mathrm{CuCl}$ surface layer \cite{georgiadou1993}. Subsequent kinetic studies quantified homogeneous oxidation of $\mathrm{Cu(I)}$ by dissolved oxygen \cite{georgiadou1998}. While earlier modeling focused on microscopic cavity and trench profile evolution \cite{alkire1988,shin1989}, less attention has been paid to tank-scale transient bath dynamics, parameter identifiability, and multi-parameter variance attribution over multi-day operating windows.
+
+\section{Model}
+\label{sec:model}
+The etcher is modeled as an isothermal, constant-volume, well-mixed reactor containing an initial bath of $C_{2,0} = 3.5\text{ M}$ $\mathrm{Cu(II)}$ and $C_{1,0} = 0.0\text{ M}$ $\mathrm{Cu(I)}$ with constant copper area-to-bath volume ratio $A/V = 0.05\text{ cm}^{-1}$ \cite{georgiadou1993}. Lumping cupric species into $C_2(t)$ and cuprous species into $C_1(t)$ (in $\text{M} = \text{mol L}^{-1}$), the species balances and film-limited surface etch flux $N(t)$ ($\text{mol cm}^{-2}\text{ s}^{-1}$) are:
+\begin{align}
+  \frac{\mathrm{d}C_2}{\mathrm{d}t} &= -N\,\frac{A}{V}\,(1000\text{ cm}^3\text{ L}^{-1}) + \kR C_1, &
+  \frac{\mathrm{d}C_1}{\mathrm{d}t} &= 2N\,\frac{A}{V}\,(1000\text{ cm}^3\text{ L}^{-1}) - \kR C_1, \label{eq:odes}\\
+  N &= \frac{\km\,(\Csat - C_1)}{2\,(1000\text{ cm}^3\text{ L}^{-1})}, &
+  \km &= 0.62\,D^{2/3}\,\nu^{-1/6}\,c\,Q^{1/2}, \label{eq:N}
+\end{align}
+where $\km$ ($\text{cm s}^{-1}$) is a modified Levich mass-transfer coefficient \cite{levich1962} parameterized by $\mathrm{Cu(I)}$ diffusivity $D = 6.0\times 10^{-6}\text{ cm}^2\text{ s}^{-1}$, kinematic viscosity $\nu = 0.01\text{ cm}^2\text{ s}^{-1}$ \cite{georgiadou1993}, circulation flow rate $Q$ ($\text{mL min}^{-1}$, converted internally to $\text{mL s}^{-1}$), and an empirical hydrodynamic calibration constant $c$. $\Csat$ ($\text{M}$) denotes the $\mathrm{Cu(I)}$ saturation concentration at the $\mathrm{CuCl}$ film interface \cite{lee1986}, and $\kR C_1$ represents pseudo-first-order $\mathrm{Cu(I)}$ re-oxidation under constant dissolved $\mathrm{O}_2$ sparging \cite{georgiadou1998}.
+
+In an un-aerated bath ($\kR = 0$), dissolved copper satisfies strict stoichiometric conservation $2C_2(t) + C_1(t) = 2C_{2,0} + C_{1,0}$, and Eq.~\eqref{eq:odes} admits the closed-form solution:
+\begin{equation}
+  C_1(t) = \Csat\!\left(1 - e^{-\km (A/V) t}\right), \qquad t_{1/2} = \frac{\ln 2}{\km (A/V)}. \label{eq:analytic_no_o2}
+\end{equation}
+Under constant aeration ($\kR > 0$) with $\mathrm{Cu(II)}$ in excess, $C_1(t)$ approaches a non-zero steady state:
+\begin{equation}
+  C_{1,\mathrm{ss}} = \frac{\km (A/V)\,\Csat}{\km (A/V) + \kR}, \qquad C_1(t) = C_{1,\mathrm{ss}}\!\left(1 - e^{-[\km (A/V) + \kR]t}\right). \label{eq:analytic_o2}
+\end{equation}
+
+\section{Numerical Methods}
+\label{sec:methods}
+All simulations are implemented in Python (\texttt{copper\_etch.py}, paired via Jupytext with \texttt{copper\_etch.ipynb}). Equations~\eqref{eq:odes}--\eqref{eq:N} are integrated over $48\text{ h}$ using \texttt{scipy.integrate.solve\_ivp} (RK45, $\text{rtol}=10^{-8}$, $\text{atol}=10^{-10}$) with a depletion guard setting $N = 0$ if $C_2 \le 0$. Uncertain parameters $(\Csat, \kR, c)$ are calibrated against representative batch foil etch data \cite{georgiadou1993,georgiadou1998} using bounded nonlinear least squares (\texttt{scipy.optimize.least\_squares}) on relative residuals $(N_{\mathrm{pred}} - N_{\mathrm{exp}})/N_{\mathrm{exp}}$, with parameter standard errors estimated from $\mathrm{Cov} = s^2(J^\top J)^{-1}$. Global variance-based sensitivity indices ($S_1$ and $S_T$) are computed via Saltelli quasi-random sampling ($N = 256$, $2{,}560$ model evaluations) using \texttt{SALib} \cite{herman2017,sobol2001,saltelli2010}.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Baseline Dynamics and Analytical Verification}
+\label{sec:first}
+Using nominal baseline inputs ($C_{2,0}=3.5\text{ M}$, $C_{1,0}=0$, $\Csat=0.60\text{ M}$, $A/V=0.05\text{ cm}^{-1}$, $D=6.0\times10^{-6}\text{ cm}^2\text{ s}^{-1}$, $\nu=0.01\text{ cm}^2\text{ s}^{-1}$, $c=10.0$, $Q=1.0\text{ mL min}^{-1}$), the numerical trajectories reproduce the closed-form analytical profiles in Eqs.~\eqref{eq:analytic_no_o2}--\eqref{eq:analytic_o2} across both un-aerated and aerated regimes (Fig.~\ref{fig:verify}). Without aeration ($\kR = 0$), total dissolved copper $2C_2 + C_1$ is conserved to machine precision ($8.88\times 10^{-16}\text{ M}$), and the etch flux decays exponentially with a half-life of $t_{1/2} = 6.80\text{ h}$, losing $>99\%$ of its initial rate by $48\text{ h}$ (Fig.~\ref{fig:first}). With oxygen regeneration ($\kR = 2.0\times 10^{-4}\text{ s}^{-1}$), $C_1$ stabilizes at $C_{1,\mathrm{ss}} = 0.075\text{ M}$ ($12.5\%$ of $\Csat$), sustaining $87.5\%$ of the initial etch flux indefinitely while dissolving $2.519\text{ M}$ of cumulative copper over $48\text{ h}$ (conserved to $1.11\times 10^{-14}\text{ M}$ once cumulative etched copper is accounted for).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{analytical_verification.png}
+  \caption{Verification of numerical 2-ODE $\mathrm{Cu(I)}$ trajectories against closed-form analytical solutions with and without oxygen regeneration.}
+  \label{fig:verify}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{first_results.png}
+  \caption{Etch flux $N(t)$ over $48\text{ h}$ under nominal baseline parameters ($c = 10.0$) without oxygen regeneration ($\kR = 0$, $t_{1/2} = 6.80\text{ h}$) and with regeneration ($\kR = 2.0\times 10^{-4}\text{ s}^{-1}$).}
+  \label{fig:first}
+\end{figure}
+
+\subsection{Parameter Fitting}
+\label{sec:fit}
+Fitting $(\Csat, \kR, c)$ to batch foil etch-rate decay data \cite{georgiadou1993,georgiadou1998} yields $\Csat = 0.8118 \pm 0.0086\text{ M}$, $\kR = (2.013 \pm 0.074)\times 10^{-6}\text{ s}^{-1}$, and $c = 7.38 \pm 0.12$ (Fig.~\ref{fig:fit}). The small non-zero $\kR$ captures minor residual air re-oxidation at the free liquid surface of an unsparged batch cell, while the calibrated flow coefficient $c = 7.38$ increases the un-aerated half-life from the nominal $6.80\text{ h}$ to $9.31\text{ h}$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{parameter_fit.png}
+  \caption{Nonlinear least-squares fit of the 2-ODE model ($\Csat = 0.8118\text{ M}$, $c = 7.38$, $\kR = 2.01\times 10^{-6}\text{ s}^{-1}$) against experimental copper foil etch rates.}
+  \label{fig:fit}
+\end{figure}
+
+\subsection{Sensitivity Analysis}
+\label{sec:sensitivity}
+Because bath half-life diverges ($t_{50\%} \rightarrow \infty$) whenever $\kR \gtrsim 5\times 10^{-5}\text{ s}^{-1}$, we evaluate Sobol first-order ($S_1$) and total-order ($S_T$) indices on the $48\text{ h}$ steady-state etch flux across the eight model inputs in Table~\ref{tab:ranges}, sampling $\log_{10}(\kR)$ uniformly across its decade span.
+
+\begin{table}[H]
+  \centering
+  \caption{Input parameter ranges and sources for the 8-parameter Sobol sensitivity analysis.}
+  \label{tab:ranges}
+  \small
+  \begin{tabular}{p{2.5cm}p{3.2cm}p{7.8cm}}
+    \toprule
+    Input & Range & Source / Rationale \\
+    \midrule
+    $c$ & $5.0$--$15.0$ & Benchtop hydrodynamic calibration spread around nominal $10.0$ \cite{georgiadou1993} \\
+    $Q$ & $0.5$--$5.0\text{ mL min}^{-1}$ & Benchtop circulation pump operating window around $1.0\text{ mL min}^{-1}$ \\
+    $\Csat$ & $0.45$--$0.75\text{ M}$ & $\mathrm{CuCl}$ solubility spread across $\mathrm{Cl}^-$/temperature shifts \cite{lee1986} \\
+    $\log_{10}(\kR)$ & $[-4.30, -3.30]$ & Log-uniform over $5.0\times 10^{-5}$--$5.0\times 10^{-4}\text{ s}^{-1}$ aerated rates \cite{georgiadou1998} \\
+    $A/V$ & $0.01$--$0.10\text{ cm}^{-1}$ & Single-coupon to multi-wafer batch loading range \\
+    $D$ & $4.5$--$7.5\times 10^{-6}\text{ cm}^2\text{ s}^{-1}$ & Literature uncertainty around Table III of \cite{georgiadou1993} \\
+    $C_{2,0}$ & $2.0$--$4.0\text{ M}$ & Fresh bath cupric chloride makeup tolerance \\
+    $C_{1,0}$ & $0.0$--$0.3\text{ M}$ & Initial cuprous carryover tolerance \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{sensitivity.png}
+  \caption{First-order ($S_1$) and total-order ($S_T$) Sobol sensitivity indices for the $48\text{ h}$ etch flux across the eight inputs in Table~\ref{tab:ranges}.}
+  \label{fig:sensitivity}
+\end{figure}
+
+As shown in Fig.~\ref{fig:sensitivity}, hydrodynamic transport parameters dominate the variance in the $48\text{ h}$ etch flux: the flow coefficient $c$ ($S_1 = 0.265$, $S_T = 0.365$) and circulation flow rate $Q$ ($S_1 = 0.245$, $S_T = 0.291$) together account for $\sim 65\%$ of total output variance, with $S_T > S_1$ reflecting their multiplicative coupling in $\km \propto c\,Q^{1/2}$. Saturation solubility $\Csat$ ($S_T = 0.132$) and regeneration rate $\kR$ ($S_T = 0.174$) exert secondary control. Loading $A/V$ ($S_T = 0.113$) and diffusivity $D$ ($S_T = 0.038$) can be fixed at nominal values within their narrow physical spreads, while initial concentrations $C_{2,0}$ and $C_{1,0}$ have zero sensitivity ($S_T = 0.000$) at $48\text{ h}$ because excess $\mathrm{Cu(II)}$ and continuous aeration relax the bath to a unique steady state. (Note: widening $c$ to full channel-flow regimes of $10$--$500$ shifts the regime toward solubility/regeneration control and roughly doubles $\kR$'s total-order sensitivity.)
+
+\subsection{Oxygen Regeneration Sweep}
+\label{sec:oxygen}
+Passing the calibrated parameters ($\Csat = 0.8118\text{ M}$, $c = 7.38$) into a parametric sweep over $\kR \in [0, 6.0\times 10^{-4}]\text{ s}^{-1}$ demonstrates a sharp transition from film-limited decay to transport-limited steady etching (Fig.~\ref{fig:oxygen} and Table~\ref{tab:sweep}). At $\kR = 0$, the etch flux falls below $50\%$ of its initial value in $9.31\text{ h}$. Even modest aeration ($\kR = 5.0\times 10^{-5}\text{ s}^{-1}$) extends $t_{50\%}$ beyond $48\text{ h}$, while $\kR \ge 3.0\times 10^{-4}\text{ s}^{-1}$ holds $C_1/\Csat \le 0.066$ and preserves $>93\%$ of initial etch performance.
+
+\begin{table}[H]
+  \centering
+  \caption{Bath half-life ($t_{50\%}$), $24\text{ h}$ etch flux, and saturation fraction across $\kR$ using calibrated $\Csat = 0.8118\text{ M}$ and $c = 7.38$.}
+  
+  \label{tab:sweep}
+  \small
+  \begin{tabular}{cccc}
+    \toprule
+    $\kR$ ($\text{s}^{-1}$) & $t_{50\%}$ ($\text{h}$) & $N_{24\text{h}}$ ($\text{mol cm}^{-2}\text{ s}^{-1}$) & $C_1 / \Csat$ at $24\text{ h}$ \\
+    \midrule
+    $0.00$ & $9.31$ & $2.795\times 10^{-8}$ & $0.836$ \\
+    $5.0\times 10^{-5}$ & $>48.00$ & $1.202\times 10^{-7}$ & $0.295$ \\
+    $1.5\times 10^{-4}$ & $>48.00$ & $1.495\times 10^{-7}$ & $0.123$ \\
+    $3.0\times 10^{-4}$ & $>48.00$ & $1.593\times 10^{-7}$ & $0.065$ \\
+    $6.0\times 10^{-4}$ & $>48.00$ & $1.647\times 10^{-7}$ & $0.034$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{oxygen_regen_sweep.png}
+  \caption{Effect of oxygen regeneration rate $\kR$ on etch flux $N(t)$ over $48\text{ h}$ using calibrated $\Csat = 0.8118\text{ M}$ and $c = 7.38$.}
+  \label{fig:oxygen}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+Our results clarify the interplay between surface-film solubility and convective transport. In an un-aerated bath, bulk $\mathrm{Cu(I)}$ approaches $\Csat$, collapsing the driving force $(\Csat - C_1)$ so film solubility throttles etching. Once $\kR \gtrsim 1.5\times 10^{-4}\text{ s}^{-1}$, bulk $C_1$ remains small ($<0.13\,\Csat$) and the etch rate becomes purely mass-transfer controlled ($N \approx \km \Csat / 2$), explaining why $c$ and $Q$ dominate the Sobol indices while increasing $\kR$ above $3.0\times 10^{-4}\text{ s}^{-1}$ yields diminishing returns.
+
+Three physical simplifications bound the validity of the current two-ODE model and should be accounted for in reactor design:
+\begin{enumerate}
+  \item \textbf{Acid ($\mathrm{H}^+$) depletion:} Stoichiometric regeneration ($4\mathrm{Cu^+} + \mathrm{O_2} + 4\mathrm{H^+} \rightarrow 4\mathrm{Cu^{2+}} + 2\mathrm{H_2O}$) consumes $1\text{ mol }\mathrm{H^+}$ per $\text{mol }\mathrm{Cu^+}$ regenerated. In an unreplenished $0.5\text{ M HCl}$ bath, free acid is exhausted once $0.5\text{ M}$ of $\mathrm{Cu(I)}$ is regenerated ($\sim 9\text{ h}$ at $\kR = 2.0\times 10^{-4}\text{ s}^{-1}$), which caps practical bath life unless $\mathrm{HCl}$ is dosed continuously.
+  \item \textbf{Gas--liquid $\mathrm{O}_2$ transfer:} Sustaining a regeneration rate of $R \approx 4\times 10^{-6}\text{ M s}^{-1}$ against an aqueous $\mathrm{O}_2$ solubility of $\sim 0.25\text{ mM}$ requires a volumetric mass-transfer coefficient $k_L a \gtrsim 0.015\text{ s}^{-1}$; inadequate sparging shifts regeneration from first-order in $C_1$ to $\mathrm{O}_2$-supply limited.
+  \item \textbf{Coupon thickness and constant area:} At a sustained flux of $N \approx 1.4\times 10^{-7}\text{ mol cm}^{-2}\text{ s}^{-1}$ ($\sim 0.60\ \mu\text{m min}^{-1}$), $48\text{ h}$ of etching removes $\sim 1.7\text{ mm}$ of copper, requiring thick coupons/plates ($\ge 2\text{ mm}$) to justify the constant-$A/V$ assumption.
+\end{enumerate}
+
+\section{Conclusions}
+\label{sec:conclusions}
+A two-ODE well-mixed bath model accurately reproduces published copper foil etch kinetics and demonstrates that $\mathrm{Cu(I)}$ buildup limits un-aerated bath half-life to $6.80$--$9.31\text{ h}$. Maintaining $\kR \ge 1.5\times 10^{-4}\text{ s}^{-1}$ via sparging shifts the system out of film-solubility limitation into convective mass-transfer control, where pump flow rate $Q$ and reactor hydrodynamics $c$ govern etch throughput. To sustain operation beyond $\sim 9\text{ h}$ in practice, aeration must be paired with continuous $\mathrm{HCl}$ replenishment and sufficient gas--liquid mass transfer ($k_L a \gtrsim 0.015\text{ s}^{-1}$).
+
+\section*{Author Contributions}
+\textbf{Nitya Ganesh Pavanasam Mohanavel:} Set up the GitHub repository and Jupytext workflow, digitized experimental tables from Georgiadou \& Alkire (1993, 1998), and implemented \texttt{scipy.optimize.least\_squares} parameter estimation.\\
+\textbf{Conor Licklider:} Implemented the core 2-ODE \texttt{solve\_ivp} bath simulation, verified mass-balance and analytical limits, and built the \texttt{SALib} Sobol global sensitivity analysis pipeline.\\
+\textbf{MohanBalaji Karuturi:} Implemented the oxygen regeneration ($\kR$) bath-life sweep analysis, evaluated diminishing returns vs.\ mass-transfer limits, and synthesized report conclusions and physical limitations.
+
+\section*{AI Use Disclosure}
+Claude, Gemini, and GitHub Copilot were used to assist with code structuring, Jupytext synchronization, literature cross-checking, and report drafting. All governing equations, analytical derivations, numerical outputs, and parameter ranges were verified directly against primary sources \cite{lee1986,georgiadou1993,georgiadou1998}.
+
+\clearpage
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
